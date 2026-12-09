@@ -6,6 +6,17 @@ import { checkDatabaseConnection, closeDatabase } from "./config/database";
 
 const SHUTDOWN_TIMEOUT_MS = 10000;
 
+const handleStartupFailure = async (error: Error): Promise<void> => {
+  logger.fatal({ err: error }, "Failed to start the server");
+  try {
+    await closeDatabase();
+  } catch (closeError) {
+    logger.error({ err: closeError }, "Failed to close the database connection");
+  } finally {
+    process.exit(1);
+  }
+};
+
 const shutdown = (server: Server, signal: string): void => {
   logger.info({ signal }, "Shutting down the server");
 
@@ -37,7 +48,11 @@ const startServer = async (): Promise<void> => {
       throw new Error("Could not connect to the database");
     }
 
-    const server: Server = app.listen(env.port, () => {
+    const server: Server = app.listen(env.port, (listenError?: Error) => {
+      if (listenError !== undefined) {
+        void handleStartupFailure(listenError);
+        return;
+      }
       logger.info({ port: env.port }, "Server is running");
     });
 
@@ -46,8 +61,9 @@ const startServer = async (): Promise<void> => {
       process.on(signal, () => shutdown(server, signal));
     }
   } catch (error) {
-    logger.fatal({ err: error }, "Failed to start the server");
-    process.exit(1);
+    const startupError: Error =
+      error instanceof Error ? error : new Error("Unknown startup error");
+    await handleStartupFailure(startupError);
   }
 };
 
