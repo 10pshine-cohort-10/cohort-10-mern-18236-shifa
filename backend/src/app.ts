@@ -3,6 +3,7 @@ import { IncomingMessage, ServerResponse } from "node:http";
 import pinoHttp from "pino-http";
 import { logger } from "./config/logger";
 import healthRouter from "./routes/healthRoutes";
+import authRouter from "./routes/authRoutes";
 import { errorHandler } from "./middleware/errorHandler";
 import { notFoundHandler } from "./middleware/notFoundHandler";
 
@@ -32,7 +33,7 @@ app.use(
 app.use(express.json());
 
 app.use("/api/health", healthRouter);
-
+app.use("/api/auth", authRouter);
 app.use(notFoundHandler);
 app.use(errorHandler);
 
