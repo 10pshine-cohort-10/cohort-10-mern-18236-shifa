@@ -6,7 +6,7 @@ export interface AuthenticatedRequest extends Request {
   user?: PublicUser;
 }
 
-const BEARER_PREFIX = "Bearer ";
+const BEARER_SCHEME = "bearer ";
 
 export const authenticate = async (
   req: AuthenticatedRequest,
@@ -15,10 +15,13 @@ export const authenticate = async (
 ): Promise<void> => {
   try {
     const header: string | undefined = req.headers.authorization;
-    if (header === undefined || !header.startsWith(BEARER_PREFIX)) {
+    if (
+      header === undefined ||
+      header.slice(0, BEARER_SCHEME.length).toLowerCase() !== BEARER_SCHEME
+    ) {
       throw new AppError(401, "Authentication token is missing");
     }
-    const token: string = header.slice(BEARER_PREFIX.length).trim();
+    const token: string = header.slice(BEARER_SCHEME.length).trim();
     if (token.length === 0) {
       throw new AppError(401, "Authentication token is missing");
     }

@@ -1,6 +1,7 @@
 import { AppError } from "../errors/AppError";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const NUL_CHARACTER = "\u0000";
 const MAX_EMAIL_LENGTH = 255;
 const MAX_NAME_LENGTH = 100;
 const MIN_PASSWORD_LENGTH = 8;
@@ -25,7 +26,7 @@ const toRecord = (body: unknown): Record<string, unknown> => {
 };
 
 const readEmail = (value: unknown): string => {
-  if (typeof value !== "string") {
+  if (typeof value !== "string" || value.includes(NUL_CHARACTER)) {
     throw new AppError(400, "A valid email is required");
   }
   const email: string = value.trim().toLowerCase();
@@ -38,6 +39,9 @@ const readEmail = (value: unknown): string => {
 const readName = (value: unknown): string => {
   if (typeof value !== "string") {
     throw new AppError(400, "Name is required");
+  }
+  if (value.includes(NUL_CHARACTER)) {
+    throw new AppError(400, "Name contains invalid characters");
   }
   const name: string = value.trim();
   if (name.length === 0 || name.length > MAX_NAME_LENGTH) {
