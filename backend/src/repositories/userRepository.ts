@@ -29,7 +29,10 @@ export const createUser = (name: string, email: string, passwordHash: string): P
     )
     .then((result) => result.rows[0]);
 
-export const incrementTokenVersion = (id: number): Promise<void> =>
+export const incrementTokenVersion = (id: number, expectedVersion: number): Promise<boolean> =>
   pool
-    .query("UPDATE users SET token_version = token_version + 1 WHERE id = $1", [id])
-    .then((): void => undefined);
+    .query(
+      "UPDATE users SET token_version = token_version + 1 WHERE id = $1 AND token_version = $2",
+      [id, expectedVersion]
+    )
+    .then((result) => result.rowCount === 1);

@@ -1,9 +1,10 @@
 import { NextFunction, Request, Response } from "express";
 import { AppError } from "../errors/AppError";
-import { getUserFromToken, PublicUser } from "../services/authService";
+import { AuthenticatedSession, getUserFromToken, PublicUser } from "../services/authService";
 
 export interface AuthenticatedRequest extends Request {
   user?: PublicUser;
+  tokenVersion?: number;
 }
 
 const BEARER_SCHEME = "bearer ";
@@ -25,7 +26,9 @@ export const authenticate = async (
     if (token.length === 0) {
       throw new AppError(401, "Authentication token is missing");
     }
-    req.user = await getUserFromToken(token);
+    const session: AuthenticatedSession = await getUserFromToken(token);
+    req.user = session.user;
+    req.tokenVersion = session.tokenVersion;
     next();
   } catch (error) {
     next(error);

@@ -28,6 +28,11 @@ export interface AuthResult {
   token: string;
 }
 
+export interface AuthenticatedSession {
+  user: PublicUser;
+  tokenVersion: number;
+}
+
 interface TokenPayload {
   userId: number;
   tokenVersion: number;
@@ -121,15 +126,18 @@ export const login = async (input: LoginInput): Promise<AuthResult> => {
   return { user: toPublicUser(user), token: createToken(user) };
 };
 
-export const logout = async (userId: number): Promise<void> => {
-  await incrementTokenVersion(userId);
+export const logout = async (userId: number, tokenVersion: number): Promise<void> => {
+  const wasRevoked: boolean = await incrementTokenVersion(userId, tokenVersion);
+  if (!wasRevoked) {
+    throw new AppError(401, "Invalid or expired token");
+  }
 };
 
-export const getUserFromToken = async (token: string): Promise<PublicUser> => {
+export const getUserFromToken = async (token: string): Promise<AuthenticatedSession> => {
   const payload: TokenPayload = verifyToken(token);
   const user: UserRow | undefined = await findUserById(payload.userId);
   if (user === undefined || user.token_version !== payload.tokenVersion) {
     throw new AppError(401, "Invalid or expired token");
   }
-  return toPublicUser(user);
+  return { user: toPublicUser(user), tokenVersion: user.token_version };
 };

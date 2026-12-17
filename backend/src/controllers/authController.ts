@@ -39,10 +39,10 @@ export const logoutHandler = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    if (req.user === undefined) {
+    if (req.user === undefined || req.tokenVersion === undefined) {
       throw new AppError(401, "Authentication required");
     }
-    await logout(req.user.id);
+    await logout(req.user.id, req.tokenVersion);
     logger.info({ userId: req.user.id }, "User logged out");
     res.status(200).json({ message: "Logged out successfully" });
   } catch (error) {
