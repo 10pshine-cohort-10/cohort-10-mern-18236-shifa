@@ -1,11 +1,11 @@
 import { AppError } from "../errors/AppError";
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const NUL_CHARACTER = "\u0000";
-const MAX_EMAIL_LENGTH = 255;
-const MAX_NAME_LENGTH = 100;
-const MIN_PASSWORD_LENGTH = 8;
-const MAX_PASSWORD_LENGTH = 128;
+const EMAIL_PATTERN: RegExp = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const NUL_CHARACTER: string = "\u0000";
+const MAX_EMAIL_LENGTH: number = 255;
+const MAX_NAME_LENGTH: number = 100;
+const MIN_PASSWORD_LENGTH: number = 8;
+const MAX_PASSWORD_LENGTH: number = 128;
 
 export interface SignupInput {
   name: string;
@@ -51,7 +51,7 @@ const readName = (value: unknown): string => {
 };
 
 export const validateSignup = (body: unknown): SignupInput => {
-  const data = toRecord(body);
+  const data: Record<string, unknown> = toRecord(body);
   const password: unknown = data.password;
   if (
     typeof password !== "string" ||
@@ -67,7 +67,7 @@ export const validateSignup = (body: unknown): SignupInput => {
 };
 
 export const validateLogin = (body: unknown): LoginInput => {
-  const data = toRecord(body);
+  const data: Record<string, unknown> = toRecord(body);
   const password: unknown = data.password;
   if (typeof password !== "string" || password.length === 0 || password.length > MAX_PASSWORD_LENGTH) {
     throw new AppError(400, "Email and password are required");

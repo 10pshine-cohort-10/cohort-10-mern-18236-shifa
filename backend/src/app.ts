@@ -1,13 +1,18 @@
 import express, { Express } from "express";
 import { IncomingMessage, ServerResponse } from "node:http";
 import pinoHttp from "pino-http";
+import { env } from "./config/env";
 import { logger } from "./config/logger";
 import healthRouter from "./routes/healthRoutes";
 import authRouter from "./routes/authRoutes";
 import { errorHandler } from "./middleware/errorHandler";
 import { notFoundHandler } from "./middleware/notFoundHandler";
+import { requireHttps } from "./middleware/requireHttps";
 
 const app: Express = express();
+
+app.set("trust proxy", env.trustProxy);
+app.disable("x-powered-by");
 
 app.use(
   pinoHttp({
@@ -30,7 +35,8 @@ app.use(
     },
   })
 );
-app.use(express.json());
+app.use(requireHttps);
+app.use(express.json({ limit: "100kb" }));
 
 app.use("/api/health", healthRouter);
 app.use("/api/auth", authRouter);

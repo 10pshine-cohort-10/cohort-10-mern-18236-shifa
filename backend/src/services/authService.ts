@@ -1,6 +1,7 @@
-import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
-import jwt from "jsonwebtoken";
+import { randomBytes, scrypt, ScryptOptions, timingSafeEqual } from "node:crypto";
+import jwt, { JwtPayload } from "jsonwebtoken";
 import { env } from "../config/env";
+import { logger } from "../config/logger";
 import { AppError } from "../errors/AppError";
 import {
   createUser,
@@ -11,11 +12,16 @@ import {
 } from "../repositories/userRepository";
 import { LoginInput, SignupInput } from "../validators/authValidator";
 
-const KEY_LENGTH = 64;
-const SALT_LENGTH = 16;
-const TOKEN_EXPIRES_IN_SECONDS = 60 * 60;
-const UNIQUE_VIOLATION_CODE = "23505";
-const DUMMY_PASSWORD_HASH = `${"00".repeat(SALT_LENGTH)}:${"00".repeat(KEY_LENGTH)}`;
+const KEY_LENGTH: number = 64;
+const SALT_LENGTH: number = 16;
+const TOKEN_EXPIRES_IN_SECONDS: number = 60 * 60;
+const TOKEN_ISSUER: string = "notes-app-api";
+const TOKEN_AUDIENCE: string = "notes-app-client";
+const UNIQUE_VIOLATION_CODE: string = "23505";
+const DUMMY_PASSWORD_HASH: string = `${"00".repeat(SALT_LENGTH)}:${"00".repeat(KEY_LENGTH)}`;
+
+// Explicit scrypt cost settings, so password hashing strength is set in code and not left to defaults.
+const SCRYPT_OPTIONS: ScryptOptions = { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
 
 export interface PublicUser {
   id: number;
@@ -40,7 +46,7 @@ interface TokenPayload {
 
 const deriveKey = (password: string, salt: Buffer): Promise<Buffer> =>
   new Promise<Buffer>((resolve, reject) => {
-    scrypt(password, salt, KEY_LENGTH, (error: Error | null, key: Buffer) => {
+    scrypt(password, salt, KEY_LENGTH, SCRYPT_OPTIONS, (error: Error | null, key: Buffer) => {
       if (error !== null) {
         reject(error);
         return;
@@ -50,19 +56,29 @@ const deriveKey = (password: string, salt: Buffer): Promise<Buffer> =>
   });
 
 const hashPassword = async (password: string): Promise<string> => {
-  const salt: Buffer = randomBytes(SALT_LENGTH);
-  const key: Buffer = await deriveKey(password, salt);
-  return `${salt.toString("hex")}:${key.toString("hex")}`;
+  try {
+    const salt: Buffer = randomBytes(SALT_LENGTH);
+    const key: Buffer = await deriveKey(password, salt);
+    return `${salt.toString("hex")}:${key.toString("hex")}`;
+  } catch (error) {
+    logger.error({ err: error }, "Failed to hash password");
+    throw error;
+  }
 };
 
 const verifyPassword = async (password: string, storedHash: string): Promise<boolean> => {
-  const [saltHex, keyHex] = storedHash.split(":");
+  const [saltHex, keyHex]: string[] = storedHash.split(":");
   if (saltHex === undefined || keyHex === undefined) {
     return false;
   }
-  const expectedKey: Buffer = Buffer.from(keyHex, "hex");
-  const actualKey: Buffer = await deriveKey(password, Buffer.from(saltHex, "hex"));
-  return expectedKey.length === actualKey.length && timingSafeEqual(expectedKey, actualKey);
+  try {
+    const expectedKey: Buffer = Buffer.from(keyHex, "hex");
+    const actualKey: Buffer = await deriveKey(password, Buffer.from(saltHex, "hex"));
+    return expectedKey.length === actualKey.length && timingSafeEqual(expectedKey, actualKey);
+  } catch (error) {
+    logger.error({ err: error }, "Failed to verify password");
+    throw error;
+  }
 };
 
 const toPublicUser = (user: UserRow): PublicUser => ({
@@ -75,12 +91,18 @@ const createToken = (user: UserRow): string =>
   jwt.sign({ tokenVersion: user.token_version }, env.jwtSecret, {
     algorithm: "HS256",
     subject: String(user.id),
+    issuer: TOKEN_ISSUER,
+    audience: TOKEN_AUDIENCE,
     expiresIn: TOKEN_EXPIRES_IN_SECONDS,
   });
 
 const verifyToken = (token: string): TokenPayload => {
   try {
-    const decoded = jwt.verify(token, env.jwtSecret, { algorithms: ["HS256"] });
+    const decoded: string | JwtPayload = jwt.verify(token, env.jwtSecret, {
+      algorithms: ["HS256"],
+      issuer: TOKEN_ISSUER,
+      audience: TOKEN_AUDIENCE,
+    });
     if (typeof decoded === "string") {
       throw new Error("Unexpected token payload");
     }
@@ -100,6 +122,14 @@ const isUniqueViolation = (error: unknown): boolean =>
   error !== null &&
   (error as { code?: unknown }).code === UNIQUE_VIOLATION_CODE;
 
+// Expected errors (AppError) pass up unchanged. Unexpected ones (for example database errors)
+// are logged with context and passed up unchanged, so they still become a 500 response.
+const logUnexpected = (error: unknown, action: string, context: Record<string, unknown>): void => {
+  if (!(error instanceof AppError)) {
+    logger.error({ err: error, ...context }, `Unexpected error during ${action}`);
+  }
+};
+
 export const signup = async (input: SignupInput): Promise<AuthResult> => {
   try {
     const passwordHash: string = await hashPassword(input.password);
@@ -109,21 +139,27 @@ export const signup = async (input: SignupInput): Promise<AuthResult> => {
     if (isUniqueViolation(error)) {
       throw new AppError(409, "Email is already registered");
     }
+    logUnexpected(error, "signup", {});
     throw error;
   }
 };
 
 export const login = async (input: LoginInput): Promise<AuthResult> => {
-  const user: UserRow | undefined = await findUserByEmail(input.email);
-  // Always check a password hash, even for unknown emails, so response time does not reveal which emails exist.
-  const isPasswordValid: boolean = await verifyPassword(
-    input.password,
-    user?.password_hash ?? DUMMY_PASSWORD_HASH
-  );
-  if (user === undefined || !isPasswordValid) {
-    throw new AppError(401, "Invalid email or password");
+  try {
+    const user: UserRow | undefined = await findUserByEmail(input.email);
+    // Always check a password hash, even for unknown emails, so response time does not reveal which emails exist.
+    const isPasswordValid: boolean = await verifyPassword(
+      input.password,
+      user?.password_hash ?? DUMMY_PASSWORD_HASH
+    );
+    if (user === undefined || !isPasswordValid) {
+      throw new AppError(401, "Invalid email or password");
+    }
+    return { user: toPublicUser(user), token: createToken(user) };
+  } catch (error) {
+    logUnexpected(error, "login", {});
+    throw error;
   }
-  return { user: toPublicUser(user), token: createToken(user) };
 };
 
 export const logout = async (userId: number, tokenVersion: number): Promise<void> => {
@@ -133,7 +169,7 @@ export const logout = async (userId: number, tokenVersion: number): Promise<void
       throw new AppError(401, "Invalid or expired token");
     }
   } catch (error) {
-    // Pass the same error up, so database errors are not changed into login errors.
+    logUnexpected(error, "logout", { userId });
     throw error;
   }
 };
@@ -147,7 +183,7 @@ export const getUserFromToken = async (token: string): Promise<AuthenticatedSess
     }
     return { user: toPublicUser(user), tokenVersion: user.token_version };
   } catch (error) {
-    // Pass the same error up, so database errors are not changed into login errors.
+    logUnexpected(error, "token check", {});
     throw error;
   }
 };
