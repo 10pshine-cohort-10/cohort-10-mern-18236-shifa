@@ -127,17 +127,27 @@ export const login = async (input: LoginInput): Promise<AuthResult> => {
 };
 
 export const logout = async (userId: number, tokenVersion: number): Promise<void> => {
-  const wasRevoked: boolean = await incrementTokenVersion(userId, tokenVersion);
-  if (!wasRevoked) {
-    throw new AppError(401, "Invalid or expired token");
+  try {
+    const wasRevoked: boolean = await incrementTokenVersion(userId, tokenVersion);
+    if (!wasRevoked) {
+      throw new AppError(401, "Invalid or expired token");
+    }
+  } catch (error) {
+    // Pass the same error up, so database errors are not changed into login errors.
+    throw error;
   }
 };
 
 export const getUserFromToken = async (token: string): Promise<AuthenticatedSession> => {
-  const payload: TokenPayload = verifyToken(token);
-  const user: UserRow | undefined = await findUserById(payload.userId);
-  if (user === undefined || user.token_version !== payload.tokenVersion) {
-    throw new AppError(401, "Invalid or expired token");
+  try {
+    const payload: TokenPayload = verifyToken(token);
+    const user: UserRow | undefined = await findUserById(payload.userId);
+    if (user === undefined || user.token_version !== payload.tokenVersion) {
+      throw new AppError(401, "Invalid or expired token");
+    }
+    return { user: toPublicUser(user), tokenVersion: user.token_version };
+  } catch (error) {
+    // Pass the same error up, so database errors are not changed into login errors.
+    throw error;
   }
-  return { user: toPublicUser(user), tokenVersion: user.token_version };
 };
