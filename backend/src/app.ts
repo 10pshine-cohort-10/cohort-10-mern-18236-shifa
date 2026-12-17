@@ -35,10 +35,11 @@ app.use(
     },
   })
 );
+// Health check stays reachable over plain HTTP so load balancers and monitors keep working.
+app.use("/api/health", healthRouter);
 app.use(requireHttps);
 app.use(express.json({ limit: "100kb" }));
 
-app.use("/api/health", healthRouter);
 app.use("/api/auth", authRouter);
 app.use(notFoundHandler);
 app.use(errorHandler);
