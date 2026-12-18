@@ -18,7 +18,7 @@ interface EnvConfig {
   isProduction: boolean;
   port: number;
   jwtSecret: string;
-  trustProxy: boolean | number;
+  trustProxy: false | number | string;
   db: DatabaseConfig;
 }
 
@@ -53,21 +53,27 @@ const getJwtSecret = (): string => {
   return secret;
 };
 
-// TRUST_PROXY: "false" (default), "true", or the number of proxies in front of the app.
-// Needed behind a reverse proxy so rate limiting and HTTPS checks see the real client.
-const getTrustProxy = (): boolean | number => {
-  const raw: string | undefined = process.env.TRUST_PROXY;
-  if (raw === undefined || raw.trim() === "" || raw === "false") {
+// TRUST_PROXY: "false" (default), the exact number of trusted proxy hops (for example 1),
+// or a comma-separated list of trusted proxy IPs/CIDRs (for example "10.0.0.1,10.0.0.0/8").
+// "true" is rejected on purpose: it trusts any X-Forwarded-* header, so a client could fake
+// HTTPS or its own IP. Only use this when the app port is reachable only through the proxy,
+// and the proxy overwrites (not appends) X-Forwarded-For and X-Forwarded-Proto.
+const getTrustProxy = (): false | number | string => {
+  const raw: string = (process.env.TRUST_PROXY ?? "").trim();
+  if (raw === "" || raw === "false") {
     return false;
   }
   if (raw === "true") {
-    return true;
+    throw new Error("TRUST_PROXY=true is not allowed; use a hop count or trusted proxy IPs");
   }
-  const hops: number = Number(raw);
-  if (!Number.isInteger(hops) || hops < 0) {
-    throw new Error("TRUST_PROXY must be true, false or a non-negative integer");
+  if (/^\d+$/.test(raw)) {
+    const hops: number = Number(raw);
+    if (hops < 1) {
+      throw new Error("TRUST_PROXY hop count must be at least 1");
+    }
+    return hops;
   }
-  return hops;
+  return raw;
 };
 
 const nodeEnv: string = process.env.NODE_ENV ?? "development";
