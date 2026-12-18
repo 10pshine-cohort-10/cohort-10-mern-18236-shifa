@@ -20,8 +20,12 @@ const SignupPage = (): ReactElement => {
   const { saveSession } = useAuth();
   const navigate: NavigateFunction = useNavigate();
 
-  const updateField = (field: SignupField, value: string): void => {
+    const updateField = (field: SignupField, value: string): void => {
     setValues((current: SignupRequest): SignupRequest => ({ ...current, [field]: value }));
+    setFieldErrors(
+      (current: FieldErrors<SignupField>): FieldErrors<SignupField> => ({ ...current, [field]: undefined })
+    );
+    setFormError(null);
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {

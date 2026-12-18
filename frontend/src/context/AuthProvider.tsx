@@ -80,7 +80,8 @@ const AuthProvider = ({ children }: AuthProviderProps): ReactElement => {
     try {
       window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     } catch {
-      // Storage is not available; keep the session in memory only.
+      // Storage is not available; remove any old session and keep the new one in memory only.
+      removeStoredSession();
     }
     setSession(next);
   }, []);

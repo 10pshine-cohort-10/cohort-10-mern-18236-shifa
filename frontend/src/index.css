@@ -187,3 +187,15 @@ code {
   text-align: center;
   font-size: 0.9rem;
 }
+
+@media (prefers-color-scheme: dark) {
+  .field-error,
+  .form-error {
+    color: #ff8a80;
+  }
+
+  .form-error,
+  .form-field input[aria-invalid="true"] {
+    border-color: #ff8a80;
+  }
+}
