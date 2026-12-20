@@ -85,7 +85,11 @@ const AuthProvider = ({ children }: AuthProviderProps): ReactElement => {
     }
     setSession(next);
   }, []);
-
+  /** Logs the user out on this device (removes the stored token and user). */
+  const clearSession = useCallback((): void => {
+    removeStoredSession();
+    setSession(null);
+  }, []);
  
   useEffect((): (() => void) | undefined => {
     if (session === null) {
@@ -101,14 +105,15 @@ const AuthProvider = ({ children }: AuthProviderProps): ReactElement => {
     };
   }, [session]);
 
-  const value: AuthContextValue = useMemo(
+   const value: AuthContextValue = useMemo(
     (): AuthContextValue => ({
       user: session?.user ?? null,
       token: session?.token ?? null,
       isAuthenticated: session !== null,
       saveSession,
+      clearSession,
     }),
-    [session, saveSession]
+    [session, saveSession, clearSession]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
