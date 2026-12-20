@@ -14,25 +14,26 @@ import type { Note } from "../services/noteService";
 const DashboardPage = (): ReactElement => {
   const { user, token, clearSession } = useAuth();
   const navigate: NavigateFunction = useNavigate();
-  const { notes, status, loadError, deleteError, deletingId, reload, removeNote }: UseNotesResult =
+  const { notes, status, loadError, deleteError, deletingIds, reload, removeNote }: UseNotesResult =
     useNotes();
   const [isLoggingOut, setIsLoggingOut] = useState<boolean>(false);
 
     const handleLogout = async (): Promise<void> => {
     setIsLoggingOut(true);
-    try {
-      if (token !== null) {
-        await logout(token);
-      }
-    } catch (error) {
-      // Log only a safe status (never the token) for debugging.
-      const status: number | string = error instanceof ApiError ? error.status : "unknown";
-      console.warn(`Server logout failed (status ${status}); logging out on this device only.`);
-    } finally {
-      clearSession();
-      void navigate("/login", { replace: true });
+    const currentToken: string | null = token;
+    // Log out on this device first, so a slow server can never keep the user signed in.
+    clearSession();
+    void navigate("/login", { replace: true });
+    if (currentToken === null) {
+      return;
     }
-  };
+    try {
+      await logout(currentToken);
+    } catch (error) {
+      const status: number | string = error instanceof ApiError ? error.status : "unknown";
+      console.warn(`Server logout failed (status ${status}); logged out on this device only.`);
+    }
+  };  
 
   const handleDelete = (note: Note): void => {
     if (!window.confirm(`Delete "${note.title}"? This cannot be undone.`)) {
@@ -51,7 +52,7 @@ const DashboardPage = (): ReactElement => {
     if (notes.length === 0) {
       return <NotesStatus kind="empty" />;
     }
-    return <NotesList notes={notes} deletingId={deletingId} onDelete={handleDelete} />;
+    return <NotesList notes={notes} deletingIds={deletingIds} onDelete={handleDelete} />;
   };
 
   return (

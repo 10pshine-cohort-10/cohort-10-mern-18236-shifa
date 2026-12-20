@@ -27,7 +27,10 @@ export const readJson = async (response: Response): Promise<unknown> => {
   try {
     const data: unknown = await response.json();
     return data;
-  } catch {
+  } catch (error) {
+    if (isAbortError(error)) {
+      throw error;
+    }
     return undefined;
   }
 };

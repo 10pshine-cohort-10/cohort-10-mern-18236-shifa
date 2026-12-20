@@ -4,18 +4,18 @@ import type { Note } from "../services/noteService";
 
 interface NotesListProps {
   notes: Note[];
-  deletingId: number | null;
+  deletingIds: number[]
   onDelete: (note: Note) => void;
 }
 
-const NotesList = ({ notes, deletingId, onDelete }: NotesListProps): ReactElement => (
+const NotesList = ({ notes, deletingIds, onDelete }: NotesListProps): ReactElement => (
   <ul className="notes-list">
     {notes.map(
       (note: Note): ReactElement => (
         <NoteCard
           key={note.id}
           note={note}
-          isDeleting={deletingId === note.id}
+          isDeleting={deletingIds.includes(note.id)}
           onDelete={onDelete}
         />
       )

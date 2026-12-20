@@ -11,7 +11,7 @@ export interface UseNotesResult {
   status: NotesLoadStatus;
   loadError: string | null;
   deleteError: string | null;
-  deletingId: number | null;
+  deletingIds: number[];
   reload: () => void;
   removeNote: (id: number) => Promise<void>;
 }
@@ -22,7 +22,7 @@ export const useNotes = (): UseNotesResult => {
   const [status, setStatus] = useState<NotesLoadStatus>("loading");
   const [loadError, setLoadError] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [deletingIds, setDeletingIds] = useState<number[]>([]);
   const [reloadCount, setReloadCount] = useState<number>(0);
 
   
@@ -74,7 +74,7 @@ export const useNotes = (): UseNotesResult => {
       if (token === null) {
         return;
       }
-      setDeletingId(id);
+      setDeletingIds((current: number[]): number[] => [...current, id]);
       setDeleteError(null);
       try {
         await deleteNote(token, id);
@@ -82,11 +82,11 @@ export const useNotes = (): UseNotesResult => {
       } catch (error) {
         setDeleteError(toErrorMessage(error));
       } finally {
-        setDeletingId(null);
+        setDeletingIds((current: number[]): number[] => current.filter((pendingId: number): boolean => pendingId !== id));
       }
     },
     [token, toErrorMessage]
   );
 
-  return { notes, status, loadError, deleteError, deletingId, reload, removeNote };
+  return { notes, status, loadError, deleteError, deletingIds, reload, removeNote };
 };

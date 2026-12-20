@@ -3,7 +3,8 @@ const MAX_PREVIEW_LENGTH: number = 120;
 export const toPlainTextPreview = (content: string): string => {
   let text: string;
   try {
-    const parsed: Document = new DOMParser().parseFromString(content, "text/html");
+    const spaced: string = content.replace(/<br\s*\/?>|<\/(p|div|li|h[1-6]|blockquote)>/gi, "$& ");
+    const parsed: Document = new DOMParser().parseFromString(spaced, "text/html");
     text = parsed.body.textContent ?? "";
   } catch {
     text = content.replace(/<[^>]*>/g, " ");
