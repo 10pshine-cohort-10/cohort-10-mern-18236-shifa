@@ -20,9 +20,12 @@ const parseRouteId = (id: string | undefined): number | null => {
   return NOTE_ID_PATTERN.test(id) ? Number(id) : 0;
 };
 
-const NoteEditorPage = (): ReactElement => {
-  const { id } = useParams<{ id: string }>();
-  const noteId: number | null = parseRouteId(id);
+interface NoteEditorFormProps {
+  noteId: number | null;
+}
+
+/** The editor for one note. It is re-created whenever the note id in the address changes. */
+const NoteEditorForm = ({ noteId }: NoteEditorFormProps): ReactElement => {
   const navigate: NavigateFunction = useNavigate();
 
   const goToDashboard = useCallback((): void => {
@@ -87,15 +90,18 @@ const NoteEditorPage = (): ReactElement => {
             {editor.saveError}
           </p>
         )}
-        <FormField
-          id="note-title"
-          label="Title"
-          type="text"
-          autoComplete="off"
-          value={editor.title}
-          error={editor.fieldErrors.title}
-          onChange={editor.setTitle}
-        />
+                {/* A disabled fieldset locks the title while saving, so no change is lost. */}
+        <fieldset className="editor-fieldset" disabled={editor.isSaving}>
+          <FormField
+            id="note-title"
+            label="Title"
+            type="text"
+            autoComplete="off"
+            value={editor.title}
+            error={editor.fieldErrors.title}
+            onChange={editor.setTitle}
+          />
+        </fieldset>
         <div className="form-field">
           <span id={CONTENT_LABEL_ID} className="editor-label">
             Content
@@ -135,6 +141,12 @@ const NoteEditorPage = (): ReactElement => {
       </form>
     </main>
   );
+};
+
+/** Reads the note id from the address and gives each note its own fresh editor (key). */
+const NoteEditorPage = (): ReactElement => {
+  const { id } = useParams<{ id: string }>();
+  return <NoteEditorForm key={id ?? "new"} noteId={parseRouteId(id)} />;
 };
 
 export default NoteEditorPage;

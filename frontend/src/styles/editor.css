@@ -111,3 +111,10 @@
   flex-wrap: wrap;
   gap: 0.75rem;
 }
+
+.editor-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
