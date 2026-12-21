@@ -4,6 +4,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import DashboardPage from "./pages/DashboardPage";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
+import NoteEditorPage from "./pages/NoteEditorPage";
 import SignupPage from "./pages/SignupPage";
 
 const App = (): ReactElement => (
@@ -19,7 +20,23 @@ const App = (): ReactElement => (
         </ProtectedRoute>
       }
     />
-        {/* Until the note editor is added in PR 7, unknown pages (including /notes/new and /notes/:id) go to the dashboard. */}
+    <Route
+      path="/notes/new"
+      element={
+        <ProtectedRoute>
+          <NoteEditorPage />
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/notes/:id"
+      element={
+        <ProtectedRoute>
+          <NoteEditorPage />
+        </ProtectedRoute>
+      }
+    />
+    {/* Any other page goes to the dashboard. */}
     <Route path="*" element={<Navigate to="/dashboard" replace />} />
   </Routes>
 );
