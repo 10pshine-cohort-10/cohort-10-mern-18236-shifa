@@ -39,6 +39,7 @@ const NoteEditorForm = ({ noteId }: NoteEditorFormProps): ReactElement => {
     if (editor.isDirty && !window.confirm("Discard your unsaved changes?")) {
       return;
     }
+    editor.discardDraft();
     goToDashboard();
   };
 
@@ -85,12 +86,17 @@ const NoteEditorForm = ({ noteId }: NoteEditorFormProps): ReactElement => {
         }}
       >
         <h1 className="editor-heading">{heading}</h1>
+        {editor.hasRestoredDraft && (
+          <p className="draft-notice" role="status">
+            Your unsaved changes were restored.
+          </p>
+        )}
         {editor.saveError !== null && (
           <p className="form-error" role="alert">
             {editor.saveError}
           </p>
         )}
-                {/* A disabled fieldset locks the title while saving, so no change is lost. */}
+        {/* A disabled fieldset locks the title while saving, so no change is lost. */}
         <fieldset className="editor-fieldset" disabled={editor.isSaving}>
           <FormField
             id="note-title"

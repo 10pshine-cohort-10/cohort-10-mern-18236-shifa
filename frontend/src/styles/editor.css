@@ -118,3 +118,9 @@
   border: 0;
   min-width: 0;
 }
+
+
+.draft-notice {
+  font-size: 0.9rem;
+  color: var(--text-h);
+}
