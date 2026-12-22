@@ -16,6 +16,7 @@ interface DatabaseConfig {
 interface EnvConfig {
   nodeEnv: string;
   isProduction: boolean;
+  allowInsecureHttp: boolean;
   port: number;
   jwtSecret: string;
   trustProxy: false | number | string;
@@ -76,11 +77,11 @@ const getTrustProxy = (): false | number | string => {
   return raw;
 };
 
-const nodeEnv: string = process.env.NODE_ENV ?? "development";
-
+const nodeEnv: string = process.env.NODE_ENV ?? "production";
 export const env: EnvConfig = {
   nodeEnv,
   isProduction: nodeEnv === "production",
+  allowInsecureHttp: nodeEnv === "development" || nodeEnv === "test",
   port: getPort("PORT", 5000),
   jwtSecret: getJwtSecret(),
   trustProxy: getTrustProxy(),
