@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response } from "express";
 import { logger } from "../config/logger";
+import { AppError } from "../errors/AppError";
 
 const getClientErrorStatus = (error: unknown): number | undefined => {
   if (typeof error !== "object" || error === null) {
@@ -56,6 +57,11 @@ export const errorHandler = (
 
   if (res.headersSent) {
     next(error);
+    return;
+  }
+
+  if (error instanceof AppError && clientStatus !== undefined) {
+    res.status(clientStatus).json({ message: error.message });
     return;
   }
 
