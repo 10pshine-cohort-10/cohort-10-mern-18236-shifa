@@ -1,10 +1,10 @@
-import rateLimit, { RateLimitRequestHandler } from "express-rate-limit";
+import { Request } from "express";
+import { rateLimit, RateLimitRequestHandler } from "express-rate-limit";
+import { AuthenticatedRequest } from "./authMiddleware";
 
 const WINDOW_MS: number = 15 * 60 * 1000;
 const MAX_ATTEMPTS: number = 20;
 
-// Limits are counted per client IP. Behind a reverse proxy, set TRUST_PROXY (hop count or proxy IPs) in .env
-// so the real client IP is used instead of the proxy's IP (otherwise all users share one limit).
 export const authRateLimiter: RateLimitRequestHandler = rateLimit({
   windowMs: WINDOW_MS,
   limit: MAX_ATTEMPTS,
@@ -15,8 +15,6 @@ export const authRateLimiter: RateLimitRequestHandler = rateLimit({
 
 const LOGOUT_MAX_ATTEMPTS: number = 30;
 
-// Separate limiter for logout, so token holders cannot drive unlimited database
-// reads and writes. It has its own counter, so it does not use up the signup/login limit.
 export const logoutRateLimiter: RateLimitRequestHandler = rateLimit({
   windowMs: WINDOW_MS,
   limit: LOGOUT_MAX_ATTEMPTS,
@@ -24,3 +22,19 @@ export const logoutRateLimiter: RateLimitRequestHandler = rateLimit({
   legacyHeaders: false,
   message: { message: "Too many requests, please try again later" },
 });
+
+
+const NOTES_MAX_REQUESTS: number = 300;
+
+export const notesRateLimiter: RateLimitRequestHandler = rateLimit({
+  windowMs: WINDOW_MS,
+  limit: NOTES_MAX_REQUESTS,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  keyGenerator: (req: Request): string => {
+    const userId: number | undefined = (req as AuthenticatedRequest).user?.id;
+    return userId === undefined ? "unauthenticated" : `user-${userId}`;
+  },
+  message: { message: "Too many requests, please try again later" },
+});
+
