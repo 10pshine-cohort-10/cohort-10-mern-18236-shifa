@@ -20,7 +20,7 @@ describe("toPlainTextPreview", () => {
   });
 
   it("never returns script content", () => {
-    expect(toPlainTextPreview("<script>alert(1)</script>Safe text")).toContain("Safe text");
+    expect(toPlainTextPreview("<script>alert(1)</script>Safe text")).toBe("Safe text");
   });
 
   it("shortens long text to 120 characters with an ellipsis", () => {

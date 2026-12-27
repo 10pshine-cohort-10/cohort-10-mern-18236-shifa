@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { UserEvent } from "@testing-library/user-event";
 import LoginPage from "./LoginPage";
@@ -59,6 +59,19 @@ describe("LoginPage", () => {
     const user: UserEvent = renderLogin();
     await fillAndSubmit(user, "test@example.com", PASSWORD);
     expect(await screen.findByRole("alert")).toHaveTextContent("Invalid email or password");
+  });
+
+  it("ignores a late login response after the user has left the page", async () => {
+    const deferred: Deferred<AuthResponse> = createDeferred<AuthResponse>();
+    mockedLogin.mockReturnValue(deferred.promise);
+    const auth: AuthContextValue = createAuthValue();
+    renderPage(<LoginPage />, { route: "/login", path: "/login", auth });
+    const user: UserEvent = userEvent.setup();
+    await fillAndSubmit(user, "test@example.com", PASSWORD);
+    cleanup();
+    deferred.resolve(AUTH_RESPONSE);
+    await deferred.promise;
+    expect(auth.saveSession).not.toHaveBeenCalled();
   });
 
   it("disables the button while logging in", async () => {

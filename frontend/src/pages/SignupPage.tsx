@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactElement } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import type { NavigateFunction } from "react-router-dom";
@@ -19,8 +19,17 @@ const SignupPage = (): ReactElement => {
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const { saveSession } = useAuth();
   const navigate: NavigateFunction = useNavigate();
+  // False once the user leaves this page, so a late response cannot replace a newer session.
+  const isActiveRef = useRef<boolean>(true);
 
-    const updateField = (field: SignupField, value: string): void => {
+  useEffect((): (() => void) => {
+    isActiveRef.current = true;
+    return (): void => {
+      isActiveRef.current = false;
+    };
+  }, []);
+
+  const updateField = (field: SignupField, value: string): void => {
     setValues((current: SignupRequest): SignupRequest => ({ ...current, [field]: value }));
     setFieldErrors(
       (current: FieldErrors<SignupField>): FieldErrors<SignupField> => ({ ...current, [field]: undefined })
@@ -43,12 +52,20 @@ const SignupPage = (): ReactElement => {
         email: values.email.trim(),
         password: values.password,
       });
+      if (!isActiveRef.current) {
+        return;
+      }
       saveSession(result);
       void navigate("/dashboard", { replace: true });
     } catch (error) {
+      if (!isActiveRef.current) {
+        return;
+      }
       setFormError(error instanceof ApiError ? error.message : UNEXPECTED_ERROR_MESSAGE);
     } finally {
-      setIsSubmitting(false);
+      if (isActiveRef.current) {
+        setIsSubmitting(false);
+      }
     }
   };
 
