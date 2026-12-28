@@ -31,5 +31,6 @@ module.exports = {
     "!src/**/*.d.ts",
   ],
   coverageDirectory: "coverage",
-  coverageReporters: ["text-summary", "lcov"],
+    // Paths in lcov.info start with "frontend/", so SonarQube (run from the repo root) can match them.
+  coverageReporters: ["text-summary", ["lcov", { projectRoot: ".." }]],
 };

@@ -1,0 +1,9 @@
+# Ignore rules for the whole repository (backend and frontend have their own too)
+node_modules/
+dist/
+coverage/
+*.log
+.env
+
+# SonarQube scanner work folder
+.scannerwork/
