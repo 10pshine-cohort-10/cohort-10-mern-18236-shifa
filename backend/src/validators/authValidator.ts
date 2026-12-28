@@ -26,12 +26,18 @@ const toRecord = (body: unknown): Record<string, unknown> => {
   return body as Record<string, unknown>;
 };
 
-const readEmail = (value: unknown): string => {
+// Signup checks the email format. Login only checks the basics, so accounts created
+// under an older, looser email rule can still log in (the database lookup decides).
+const readEmail = (value: unknown, checkFormat: boolean): string => {
   if (typeof value !== "string" || value.includes(NUL_CHARACTER)) {
     throw new AppError(400, "A valid email is required");
   }
   const email: string = value.trim().toLowerCase();
-  if (email.length === 0 || email.length > MAX_EMAIL_LENGTH || !EMAIL_PATTERN.test(email)) {
+  if (
+    email.length === 0 ||
+    email.length > MAX_EMAIL_LENGTH ||
+    (checkFormat && !EMAIL_PATTERN.test(email))
+  ) {
     throw new AppError(400, "A valid email is required");
   }
   return email;
@@ -64,7 +70,7 @@ export const validateSignup = (body: unknown): SignupInput => {
       `Password must be between ${MIN_PASSWORD_LENGTH} and ${MAX_PASSWORD_LENGTH} characters`
     );
   }
-  return { name: readName(data.name), email: readEmail(data.email), password };
+  return { name: readName(data.name), email: readEmail(data.email, true), password };
 };
 
 export const validateLogin = (body: unknown): LoginInput => {
@@ -73,5 +79,5 @@ export const validateLogin = (body: unknown): LoginInput => {
   if (typeof password !== "string" || password.length === 0 || password.length > MAX_PASSWORD_LENGTH) {
     throw new AppError(400, "Email and password are required");
   }
-  return { email: readEmail(data.email), password };
+  return { email: readEmail(data.email, false), password };
 };

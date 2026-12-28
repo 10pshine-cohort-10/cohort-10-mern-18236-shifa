@@ -135,3 +135,29 @@ describe("NoteEditorPage", () => {
     expect(screen.getByRole("link", { name: "Back to dashboard" })).toBeInTheDocument();
   });
 });
+
+describe("NoteEditorPage drafts", () => {
+  const draftKey: string = `notesApp.draft.1.${EXISTING_NOTE.id}`;
+
+  it("restores a draft made from the same saved version", async () => {
+    window.sessionStorage.setItem(
+      draftKey,
+      JSON.stringify({ title: "Draft title", content: "<p>Draft</p>", baseUpdatedAt: EXISTING_NOTE.updatedAt })
+    );
+    mockedFetchNotes.mockResolvedValue([EXISTING_NOTE]);
+    renderEditNote(EXISTING_NOTE.id);
+    expect(await screen.findByLabelText("Title")).toHaveValue("Draft title");
+    expect(screen.getByText("Your unsaved changes were restored.")).toBeInTheDocument();
+  });
+
+  it("ignores an older draft when the note was saved again since", async () => {
+    window.sessionStorage.setItem(
+      draftKey,
+      JSON.stringify({ title: "Old draft", content: "<p>Old</p>", baseUpdatedAt: "2025-12-31T00:00:00.000Z" })
+    );
+    mockedFetchNotes.mockResolvedValue([EXISTING_NOTE]);
+    renderEditNote(EXISTING_NOTE.id);
+    expect(await screen.findByLabelText("Title")).toHaveValue("Old title");
+    expect(window.sessionStorage.getItem(draftKey)).toBeNull();
+  });
+});

@@ -64,6 +64,7 @@ sonar-project.properties   SonarQube settings
    cd backend
    copy .env.example .env
    ```
+   On macOS or Linux, use `cp .env.example .env` instead of `copy`.
    Open `backend/.env` and fill in your PostgreSQL user and password.
 4. Generate a JWT secret and paste it after `JWT_SECRET=` in `backend/.env`:
    ```
@@ -131,6 +132,8 @@ Rules: title 1-255 characters, content up to 50,000 characters, a note that is m
 Signup and login are limited to 20 requests per 15 minutes, logout to 30, and the notes routes to 300 per user.
 
 ## Tests and coverage
+
+Run each block from the repository root.
 
 Backend (Mocha, Chai, Sinon; no real database is used):
 ```

@@ -11,12 +11,14 @@ export type SignupField = "name" | "email" | "password";
 export type LoginField = "email" | "password";
 export type FieldErrors<T extends string> = Partial<Record<T, string>>;
 
-const validateEmail = (email: string): string | undefined => {
+// Signup checks the email format. Login only checks the basics, so accounts created
+// under an older, looser email rule can still log in (the server decides).
+const validateEmail = (email: string, checkFormat: boolean): string | undefined => {
   const trimmed: string = email.trim();
   if (trimmed === "") {
     return "Email is required";
   }
-  if (trimmed.length > MAX_EMAIL_LENGTH || !EMAIL_PATTERN.test(trimmed)) {
+  if (trimmed.length > MAX_EMAIL_LENGTH || (checkFormat && !EMAIL_PATTERN.test(trimmed))) {
     return "Enter a valid email address";
   }
   return undefined;
@@ -28,7 +30,7 @@ export const validateSignup = (values: SignupRequest): FieldErrors<SignupField> 
   if (name.length === 0 || name.length > MAX_NAME_LENGTH) {
     errors.name = `Name must be between 1 and ${MAX_NAME_LENGTH} characters`;
   }
-  const emailError: string | undefined = validateEmail(values.email);
+  const emailError: string | undefined = validateEmail(values.email, true);
   if (emailError !== undefined) {
     errors.email = emailError;
   }
@@ -43,7 +45,7 @@ export const validateSignup = (values: SignupRequest): FieldErrors<SignupField> 
 
 export const validateLogin = (values: LoginRequest): FieldErrors<LoginField> => {
   const errors: FieldErrors<LoginField> = {};
-  const emailError: string | undefined = validateEmail(values.email);
+  const emailError: string | undefined = validateEmail(values.email, false);
   if (emailError !== undefined) {
     errors.email = emailError;
   }

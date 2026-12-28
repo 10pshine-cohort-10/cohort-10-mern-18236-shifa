@@ -39,6 +39,9 @@ app.use(
 // Health check stays reachable over plain HTTP so load balancers and monitors keep working.
 app.use("/api/health", healthRouter);
 app.use(requireHttps);
+// Notes allow 50,000 characters. Non-English text and JSON escaping can take up to 6 bytes
+// per character, so the notes routes get a larger (still bounded) body limit.
+app.use("/api/notes", express.json({ limit: "512kb" }));
 app.use(express.json({ limit: "100kb" }));
 
 app.use("/api/auth", authRouter);
