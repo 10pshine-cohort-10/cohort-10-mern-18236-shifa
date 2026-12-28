@@ -1,6 +1,7 @@
 import type { LoginRequest, SignupRequest } from "../services/authService";
 
-const EMAIL_PATTERN: RegExp = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Domain parts cannot contain dots, so there is only one way to match (no slow backtracking).
+const EMAIL_PATTERN: RegExp = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 const MAX_EMAIL_LENGTH: number = 255;
 const MAX_NAME_LENGTH: number = 100;
 const MIN_PASSWORD_LENGTH: number = 8;
