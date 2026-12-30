@@ -5,6 +5,7 @@ import { env } from "./config/env";
 import { logger } from "./config/logger";
 import healthRouter from "./routes/healthRoutes";
 import authRouter from "./routes/authRoutes";
+import noteRouter from "./routes/noteRoutes";
 import { errorHandler } from "./middleware/errorHandler";
 import { notFoundHandler } from "./middleware/notFoundHandler";
 import { requireHttps } from "./middleware/requireHttps";
@@ -41,6 +42,7 @@ app.use(requireHttps);
 app.use(express.json({ limit: "100kb" }));
 
 app.use("/api/auth", authRouter);
+app.use("/api/notes", noteRouter);
 app.use(notFoundHandler);
 app.use(errorHandler);
 
