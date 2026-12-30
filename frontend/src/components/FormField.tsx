@@ -10,6 +10,7 @@ interface FormFieldProps {
   onChange: (value: string) => void;
 }
 
+/** One labelled input with its error message. */
 const FormField = ({
   id,
   label,
@@ -29,6 +30,7 @@ const FormField = ({
         type={type}
         value={value}
         autoComplete={autoComplete}
+        aria-required="true"
         aria-invalid={error !== undefined}
         aria-describedby={error !== undefined ? errorId : undefined}
         onChange={(event: ChangeEvent<HTMLInputElement>): void => onChange(event.target.value)}

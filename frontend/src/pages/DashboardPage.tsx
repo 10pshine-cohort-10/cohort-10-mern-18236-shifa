@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import type { NavigateFunction } from "react-router-dom";
 import DashboardHeader from "../components/DashboardHeader";
+import { Icon } from "../components/Icon";
 import NotesList from "../components/NotesList";
 import NotesStatus from "../components/NotesStatus";
 import { useAuth } from "../hooks/useAuth";
@@ -18,7 +19,7 @@ const DashboardPage = (): ReactElement => {
     useNotes();
   const [isLoggingOut, setIsLoggingOut] = useState<boolean>(false);
 
-    const handleLogout = async (): Promise<void> => {
+  const handleLogout = async (): Promise<void> => {
     setIsLoggingOut(true);
     const currentToken: string | null = token;
     // Log out on this device first, so a slow server can never keep the user signed in.
@@ -33,7 +34,7 @@ const DashboardPage = (): ReactElement => {
       const status: number | string = error instanceof ApiError ? error.status : "unknown";
       console.warn(`Server logout failed (status ${status}); logged out on this device only.`);
     }
-  };  
+  };
 
   const handleDelete = (note: Note): void => {
     if (!window.confirm(`Delete "${note.title}"? This cannot be undone.`)) {
@@ -67,9 +68,16 @@ const DashboardPage = (): ReactElement => {
       />
       <section className="notes-section" aria-labelledby="notes-heading">
         <div className="notes-toolbar">
-          <h2 id="notes-heading">My notes</h2>
+          <div>
+            <h2 id="notes-heading">My notes</h2>
+            <p className="notes-subtitle">
+              {status === "ready" && notes.length > 0 ? `${notes.length} ${notes.length === 1 ? "note" : "notes"} · ` : ""}
+              Every big idea starts as a small page.
+            </p>
+          </div>
           <Link className="button button-primary" to="/notes/new">
-            Create Note
+            <Icon name="plus" />
+            <span>New note</span>
           </Link>
         </div>
         {deleteError !== null && (

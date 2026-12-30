@@ -1,6 +1,8 @@
 import type { ReactElement } from "react";
 import { useEditorState } from "@tiptap/react";
 import type { Editor } from "@tiptap/react";
+import { Icon } from "./Icon";
+import type { IconName } from "./Icon";
 
 interface EditorToolbarProps {
   editor: Editor;
@@ -19,7 +21,7 @@ interface ToolbarState {
 
 interface ToolbarButtonProps {
   label: string;
-  text: string;
+  icon: IconName;
   isActive?: boolean;
   disabled: boolean;
   onClick: () => void;
@@ -27,7 +29,7 @@ interface ToolbarButtonProps {
 
 const ToolbarButton = ({
   label,
-  text,
+  icon,
   isActive,
   disabled,
   onClick,
@@ -41,7 +43,7 @@ const ToolbarButton = ({
     disabled={disabled}
     onClick={onClick}
   >
-    {text}
+    <Icon name={icon} />
   </button>
 );
 
@@ -64,7 +66,7 @@ const EditorToolbar = ({ editor, disabled }: EditorToolbarProps): ReactElement =
     <div className="editor-toolbar" role="toolbar" aria-label="Text formatting">
       <ToolbarButton
         label="Bold"
-        text="B"
+        icon="bold"
         isActive={state.isBold}
         disabled={disabled}
         onClick={(): void => {
@@ -73,16 +75,17 @@ const EditorToolbar = ({ editor, disabled }: EditorToolbarProps): ReactElement =
       />
       <ToolbarButton
         label="Italic"
-        text="I"
+        icon="italic"
         isActive={state.isItalic}
         disabled={disabled}
         onClick={(): void => {
           editor.chain().focus().toggleItalic().run();
         }}
       />
+      <span className="toolbar-divider" aria-hidden="true" />
       <ToolbarButton
         label="Heading"
-        text="H"
+        icon="heading"
         isActive={state.isHeading}
         disabled={disabled}
         onClick={(): void => {
@@ -91,7 +94,7 @@ const EditorToolbar = ({ editor, disabled }: EditorToolbarProps): ReactElement =
       />
       <ToolbarButton
         label="Bullet list"
-        text="• List"
+        icon="bulletList"
         isActive={state.isBulletList}
         disabled={disabled}
         onClick={(): void => {
@@ -100,16 +103,17 @@ const EditorToolbar = ({ editor, disabled }: EditorToolbarProps): ReactElement =
       />
       <ToolbarButton
         label="Numbered list"
-        text="1. List"
+        icon="orderedList"
         isActive={state.isOrderedList}
         disabled={disabled}
         onClick={(): void => {
           editor.chain().focus().toggleOrderedList().run();
         }}
       />
+      <span className="toolbar-divider" aria-hidden="true" />
       <ToolbarButton
         label="Undo"
-        text="Undo"
+        icon="undo"
         disabled={disabled || !state.canUndo}
         onClick={(): void => {
           editor.chain().focus().undo().run();
@@ -117,7 +121,7 @@ const EditorToolbar = ({ editor, disabled }: EditorToolbarProps): ReactElement =
       />
       <ToolbarButton
         label="Redo"
-        text="Redo"
+        icon="redo"
         disabled={disabled || !state.canRedo}
         onClick={(): void => {
           editor.chain().focus().redo().run();

@@ -1,4 +1,5 @@
 import type { ReactElement } from "react";
+import { BrandLogo, Icon } from "./Icon";
 
 interface DashboardHeaderProps {
   name: string;
@@ -7,6 +8,7 @@ interface DashboardHeaderProps {
   onLogout: () => void;
 }
 
+/** Top bar: app brand, the logged-in user's details and the logout button. */
 const DashboardHeader = ({
   name,
   email,
@@ -14,13 +16,25 @@ const DashboardHeader = ({
   onLogout,
 }: DashboardHeaderProps): ReactElement => (
   <header className="dashboard-header">
-    <div className="dashboard-user">
-      <h1>{name}</h1>
-      <p>{email}</p>
+    <div className="brand">
+      <BrandLogo size={36} />
+      <span className="brand-name">Pagebloom</span>
     </div>
-    <button type="button" className="button" onClick={onLogout} disabled={isLoggingOut}>
-      {isLoggingOut ? "Logging out..." : "Log out"}
-    </button>
+    <div className="dashboard-account">
+      <div className="dashboard-user">
+        <span className="avatar" aria-hidden="true">
+          {name.trim().charAt(0).toUpperCase() || "?"}
+        </span>
+        <div className="dashboard-user-text">
+          <h1>{name}</h1>
+          <p>{email}</p>
+        </div>
+      </div>
+      <button type="button" className="button button-ghost" onClick={onLogout} disabled={isLoggingOut}>
+        <Icon name="logout" />
+        <span>{isLoggingOut ? "Logging out..." : "Log out"}</span>
+      </button>
+    </div>
   </header>
 );
 
