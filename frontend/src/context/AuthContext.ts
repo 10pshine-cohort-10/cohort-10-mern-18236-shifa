@@ -7,6 +7,7 @@ export interface AuthContextValue {
   token: string | null;
   isAuthenticated: boolean;
   saveSession: (auth: AuthResponse) => void;
+  clearSession: () => void;
 }
 
 export const AuthContext: Context<AuthContextValue | undefined> = createContext<

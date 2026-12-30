@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import ProtectedRoute from "./components/ProtectedRoute";
 import DashboardPage from "./pages/DashboardPage";
 import HomePage from "./pages/HomePage";
@@ -19,6 +19,8 @@ const App = (): ReactElement => (
         </ProtectedRoute>
       }
     />
+        {/* Until the note editor is added in PR 7, unknown pages (including /notes/new and /notes/:id) go to the dashboard. */}
+    <Route path="*" element={<Navigate to="/dashboard" replace />} />
   </Routes>
 );
 
