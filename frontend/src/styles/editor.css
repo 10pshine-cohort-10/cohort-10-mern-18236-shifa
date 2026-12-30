@@ -104,8 +104,8 @@
   transition: background-color 0.15s ease;
 }
 
-.toolbar-button:hover:not(:disabled) {
-  background: var(--surface);
+.toolbar-button:hover:not(:disabled):not(.is-active) {
+background: var(--surface);
   border-color: var(--border);
 }
 

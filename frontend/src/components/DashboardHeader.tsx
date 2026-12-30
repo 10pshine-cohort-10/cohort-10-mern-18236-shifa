@@ -23,7 +23,7 @@ const DashboardHeader = ({
     <div className="dashboard-account">
       <div className="dashboard-user">
         <span className="avatar" aria-hidden="true">
-          {name.trim().charAt(0).toUpperCase() || "?"}
+          {Array.from(name.trim())[0]?.toUpperCase() ?? "?"}
         </span>
         <div className="dashboard-user-text">
           <h1>{name}</h1>
