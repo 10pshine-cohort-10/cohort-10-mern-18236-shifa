@@ -7,7 +7,7 @@ export const toPlainTextPreview = (content: string): string => {
     const parsed: Document = new DOMParser().parseFromString(spaced, "text/html");
     text = parsed.body.textContent ?? "";
   } catch {
-    text = content.replace(/<[^>]*>/g, " ");
+      text = content.replace(/<[^<>]*>/g, " ");
   }
   const compact: string = text.replace(/\s+/g, " ").trim();
   if (compact.length <= MAX_PREVIEW_LENGTH) {

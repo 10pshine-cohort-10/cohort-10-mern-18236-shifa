@@ -9,6 +9,8 @@ import type { NoteFormErrors } from "../utils/noteValidation";
 interface NoteDraft {
   title: string;
   content: string;
+  /** updatedAt of the saved note this draft started from (null for a new note). */
+  baseUpdatedAt: string | null;
 }
 
 const DRAFT_KEY_PREFIX: string = "notesApp.draft";
@@ -40,11 +42,16 @@ const readDraft = (key: string | null): NoteDraft | null => {
     const parsed: unknown = JSON.parse(raw);
     const draft: Partial<NoteDraft> =
       typeof parsed === "object" && parsed !== null ? (parsed as Partial<NoteDraft>) : {};
-    if (typeof draft.title !== "string" || typeof draft.content !== "string") {
+    const base: unknown = draft.baseUpdatedAt;
+    if (
+      typeof draft.title !== "string" ||
+      typeof draft.content !== "string" ||
+      (base !== null && typeof base !== "string")
+    ) {
       removeDraft(key);
       return null;
     }
-    return { title: draft.title, content: draft.content };
+    return { title: draft.title, content: draft.content, baseUpdatedAt: base };
   } catch {
     removeDraft(key);
     return null;
@@ -104,6 +111,7 @@ export const useNoteEditor = (noteId: number | null, onSaved: () => void): UseNo
   const [hasRestoredDraft, setHasRestoredDraft] = useState<boolean>(
     (): boolean => noteId === null && readDraft(draftKey) !== null
   );
+  const [baseUpdatedAt, setBaseUpdatedAt] = useState<string | null>(null);
   const [reloadCount, setReloadCount] = useState<number>(0);
   const saveControllerRef = useRef<AbortController | null>(null);
 
@@ -135,8 +143,15 @@ export const useNoteEditor = (noteId: number | null, onSaved: () => void): UseNo
           setStatus("not-found");
           return;
         }
-        // Unsaved changes from an earlier visit (same account, same note) win over the saved note.
-        const draft: NoteDraft | null = readDraft(draftKey);
+        // Restore a draft only if it started from this exact saved version. If the note was saved
+        // again since then (for example in another tab), the newer saved note wins.
+        const savedDraft: NoteDraft | null = readDraft(draftKey);
+        const draft: NoteDraft | null =
+          savedDraft !== null && savedDraft.baseUpdatedAt === note.updatedAt ? savedDraft : null;
+        if (savedDraft !== null && draft === null) {
+          removeDraft(draftKey);
+        }
+        setBaseUpdatedAt(note.updatedAt);
         setTitleValue(draft?.title ?? note.title);
         setContentValue(draft?.content ?? note.content);
         if (draft !== null) {
@@ -163,8 +178,8 @@ export const useNoteEditor = (noteId: number | null, onSaved: () => void): UseNo
     if (!isDirty || draftKey === null) {
       return;
     }
-    writeDraft(draftKey, { title, content });
-  }, [isDirty, draftKey, title, content]);
+    writeDraft(draftKey, { title, content, baseUpdatedAt });
+  }, [isDirty, draftKey, title, content, baseUpdatedAt]);
 
   // Cancel a save that is still running if the user leaves the page.
   useEffect((): (() => void) => {
