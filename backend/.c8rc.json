@@ -1,0 +1,10 @@
+{
+  "all": true,
+  "include": ["src/**/*.ts"],
+  "exclude": ["src/server.ts", "src/db/init.ts"],
+  "reporter": ["text-summary", "lcov"],
+  "report-dir": "coverage",
+  "reporter-options": {
+    "lcov": { "projectRoot": ".." }
+  }
+}
